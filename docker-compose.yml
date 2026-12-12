@@ -1,0 +1,78 @@
+services:
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    image: ${DOCKERHUB_USERNAME}/react-frontend:v1
+
+    container_name: react-frontend
+
+    ports:
+      - "80:80"
+
+    depends_on:
+      backend:
+        condition: service_started
+
+    restart: unless-stopped
+
+
+  backend:
+    build:
+      context: ../node-backend
+      dockerfile: Dockerfile
+
+    image: ${DOCKERHUB_USERNAME}/node-backend:v1
+
+    container_name: node-backend
+
+    env_file:
+      - ../node-backend/.env
+
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      DB_NAME: ${POSTGRES_DB}
+      JWT_SECRET: ${JWT_SECRET}
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+    expose:
+      - "5000"
+
+    restart: unless-stopped
+
+
+  postgres:
+    image: postgres:17
+
+    container_name: postgres-db
+
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+    expose:
+      - "5432"
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+    restart: unless-stopped
+
+
+volumes:
+  postgres_data:
