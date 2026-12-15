@@ -6,6 +6,7 @@ import Dashboard from "./pages/dashboard";
 
 import "./App.css";
 
+
 function ProtectedRoute({ children }) {
   const token = localStorage.getItem("token");
 
